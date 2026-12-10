@@ -927,6 +927,11 @@
     @media (max-width: 720px) {
       .features-3, .telemetry-grid, .opt-grid, .qr-grid { grid-template-columns: 1fr; }
       .hud-kpis { grid-template-columns: repeat(2, 1fr); }
+      .scene-wrapper { aspect-ratio: 4 / 3.3; }
+      .flir-hud-badge { font-size: 10.5px; padding: 5px 9px; top: 8px; left: 8px; }
+      .alarm-banner { font-size: 11px; padding: 6px 10px; top: 8px; right: 8px; }
+      .cam-pad { bottom: 8px; left: 8px; gap: 4px; }
+      .pad-btn { min-width: 36px; min-height: 36px; font-size: 14px; border-radius: 9px; }
     }
   </style>
 </head>
@@ -2004,6 +2009,7 @@
         const th = state.thermalMode;
         const xr = state.xrayMode;
         const isHome = currentLocation === "home";
+        const isMobileView = w < 520;
         const solvedMap = getSolvedMap();
         const solvedCount = Object.keys(solvedMap).length;
 
@@ -2304,10 +2310,10 @@
           }
 
           // ИНТЕРАКТИВНЫЙ МАРКЕР СТАНЦИИ НАД ОБЪЕКТОМ
-          const tagProj = isoProject(x, 2.85, z, w, h);
+          const tagProj = isoProject(x, isMobileView ? 2.55 : 2.85, z, w, h);
           ctx.save();
-          const pillW = 136;
-          const pillH = 34;
+          const pillW = isMobileView ? 74 : 136;
+          const pillH = isMobileView ? 22 : 34;
           const px = tagProj.x - pillW * 0.5;
           const py = tagProj.y - pillH * 0.5;
 
@@ -2315,39 +2321,47 @@
             ? "rgba(5, 150, 105, 0.94)"
             : isHov
             ? "rgba(2, 132, 199, 0.96)"
-            : "rgba(15, 23, 42, 0.88)";
+            : "rgba(15, 23, 42, 0.86)";
           ctx.beginPath();
-          ctx.roundRect(px, py, pillW, pillH, 9);
+          ctx.roundRect(px, py, pillW, pillH, isMobileView ? 7 : 9);
           ctx.fill();
           ctx.strokeStyle = isSolved ? "#6ee7b7" : isHov ? "#7dd3fc" : "rgba(148, 163, 184, 0.65)";
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.4;
           ctx.stroke();
 
           ctx.fillStyle = "#ffffff";
-          ctx.font = "bold 11px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(st.shortTitle, tagProj.x, tagProj.y - 2);
-          ctx.font = "bold 10px monospace";
-          ctx.fillStyle = isSolved ? "#d1fae5" : "#fde047";
-          ctx.fillText(isSolved ? "✓ МОДЕРНИЗИРОВАНО" : `${st.tempC} °C • ${st.kwWaste} кВт`, tagProj.x, tagProj.y + 11);
+          if (isMobileView) {
+            ctx.font = "900 10px sans-serif";
+            const shortNum = `0${st.id + 1}`;
+            ctx.fillText(isSolved ? `✓ ${shortNum}` : `${shortNum} • ${st.tempC}°`, tagProj.x, tagProj.y + 3.5);
+          } else {
+            ctx.font = "bold 11px sans-serif";
+            ctx.fillText(st.shortTitle, tagProj.x, tagProj.y - 2);
+            ctx.font = "bold 10px monospace";
+            ctx.fillStyle = isSolved ? "#d1fae5" : "#fde047";
+            ctx.fillText(isSolved ? "✓ МОДЕРНИЗИРОВАНО" : `${st.tempC} °C • ${st.kwWaste} кВт`, tagProj.x, tagProj.y + 11);
+          }
           ctx.restore();
 
           // Прыгающая подсказка-стрелка над первой непроверенной станцией
           if (firstUnsolved && firstUnsolved.id === st.id) {
-            const bounce = Math.sin(tSec * 6) * 6;
-            const ay = py - 24 + bounce;
+            const bounce = Math.sin(tSec * 6) * 5;
+            const ay = py - (isMobileView ? 15 : 24) + bounce;
+            const bw = isMobileView ? 68 : 116;
+            const bh = isMobileView ? 18 : 22;
             ctx.save();
             ctx.fillStyle = "#facc15";
             ctx.strokeStyle = "#0f172a";
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.roundRect(tagProj.x - 58, ay - 14, 116, 22, 8);
+            ctx.roundRect(tagProj.x - bw * 0.5, ay - bh * 0.5, bw, bh, 7);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = "#0f172a";
-            ctx.font = "900 11px sans-serif";
+            ctx.font = isMobileView ? "900 9.5px sans-serif" : "900 11px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText("👆 НАЖМИ СЮДА!", tagProj.x, ay + 1);
+            ctx.fillText(isMobileView ? "👆 ЖМИ!" : "👆 НАЖМИ СЮДА!", tagProj.x, ay + 3.5);
             ctx.restore();
           }
 
@@ -2364,13 +2378,14 @@
         });
 
         // 3.5 ЖИВЫЕ ЛЕТАЮЩИЕ «ПУЗЫРИ-УТЕЧКИ ЭНЕРГИИ»
-        if (Math.random() < 0.014 && state.leakBubbles.length < 3) {
+        const maxBubbles = isMobileView ? 1 : 3;
+        if (Math.random() < 0.014 && state.leakBubbles.length < maxBubbles) {
           const unsolvedList = stations.filter((s) => !solvedMap[s.id]);
           if (unsolvedList.length > 0) {
             const pick = unsolvedList[Math.floor(Math.random() * unsolvedList.length)];
             const labels = isHome
-              ? ["⚡ −5 BYN", "🔥 Тепло уходит!", "💧 Кап-кап!"]
-              : ["⚡ −25 BYN", "🔥 Перегрев!", "💨 Свищ воздуха!"];
+              ? ["−5 BYN", "Тепло!", "Кап-кап!"]
+              : ["−25 BYN", "Перегрев!", "Свищ!"];
             state.leakBubbles.push({
               x: pick.pos3D.x + (Math.random() - 0.5) * 1.4,
               y: 1.5,
@@ -2393,22 +2408,24 @@
           b.screenX = bp.x;
           b.screenY = bp.y;
           const pulse = 1 + Math.sin(tSec * 7 + i) * 0.07;
+          const bubW = isMobileView ? 76 : 112;
+          const bubH = isMobileView ? 22 : 30;
 
           ctx.save();
           ctx.translate(bp.x, bp.y);
           ctx.scale(pulse, pulse);
           ctx.fillStyle = "rgba(220, 38, 38, 0.94)";
           ctx.beginPath();
-          ctx.roundRect(-56, -15, 112, 30, 15);
+          ctx.roundRect(-bubW * 0.5, -bubH * 0.5, bubW, bubH, bubH * 0.5);
           ctx.fill();
           ctx.strokeStyle = "#fde047";
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.8;
           ctx.stroke();
 
           ctx.fillStyle = "#ffffff";
-          ctx.font = "900 11px sans-serif";
+          ctx.font = isMobileView ? "900 9.5px sans-serif" : "900 11px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(`💥 ${b.label}`, 0, 4);
+          ctx.fillText(`💥 ${b.label}`, 0, isMobileView ? 3 : 4);
           ctx.restore();
         }
 
@@ -2450,40 +2467,41 @@
         const legSwing = state.agentWalking ? Math.sin(tSec * 14) * 0.22 : 0;
         const ax = state.agentX;
         const az = state.agentZ;
+        const chScale = isMobileView ? 1.32 : 1.05;
 
         const shadowP = isoProject(ax, 0.03, az, w, h);
         ctx.save();
-        ctx.fillStyle = "rgba(15, 23, 42, 0.28)";
+        ctx.fillStyle = "rgba(15, 23, 42, 0.34)";
         ctx.beginPath();
-        ctx.ellipse(shadowP.x, shadowP.y, 16 * state.zoom, 8 * state.zoom, 0, 0, Math.PI * 2);
+        ctx.ellipse(shadowP.x, shadowP.y, 18 * state.zoom * chScale, 9 * state.zoom * chScale, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        drawIsoBox(ax - 0.12, 0.32 + walkBob * 0.4, az + legSwing * 0.3, 0.18, 0.62, 0.2, {
+        drawIsoBox(ax - 0.14 * chScale, (0.34 + walkBob * 0.4) * chScale, az + legSwing * 0.3, 0.2 * chScale, 0.68 * chScale, 0.22 * chScale, {
           top: "#1e293b", front: "#0f172a", side: "#020617"
         }, w, h);
-        drawIsoBox(ax + 0.12, 0.32 + walkBob * 0.4, az - legSwing * 0.3, 0.18, 0.62, 0.2, {
+        drawIsoBox(ax + 0.14 * chScale, (0.34 + walkBob * 0.4) * chScale, az - legSwing * 0.3, 0.2 * chScale, 0.68 * chScale, 0.22 * chScale, {
           top: "#1e293b", front: "#0f172a", side: "#020617"
         }, w, h);
 
-        drawIsoBox(ax, 0.96 + walkBob, az, 0.46, 0.68, 0.32, {
-          top: isHome ? "#38bdf8" : "#0284c7",
-          front: isHome ? "#0284c7" : "#facc15",
-          side: isHome ? "#0369a1" : "#eab308"
+        drawIsoBox(ax, (1.02 + walkBob) * chScale, az, 0.52 * chScale, 0.74 * chScale, 0.36 * chScale, {
+          top: isHome ? "#38bdf8" : "#facc15",
+          front: isHome ? "#0284c7" : "#eab308",
+          side: isHome ? "#0369a1" : "#ca8a04"
         }, w, h);
 
-        drawIsoBox(ax, 1.48 + walkBob, az, 0.34, 0.34, 0.34, {
+        drawIsoBox(ax, (1.58 + walkBob) * chScale, az, 0.38 * chScale, 0.38 * chScale, 0.38 * chScale, {
           top: "#fed7aa", front: "#fdba74", side: "#fb923c"
         }, w, h);
-        drawIsoBox(ax, 1.68 + walkBob, az, 0.38, 0.15, 0.38, {
-          top: isHome ? "#ef4444" : "#f8fafc",
-          front: isHome ? "#dc2626" : "#e2e8f0",
+        drawIsoBox(ax, (1.80 + walkBob) * chScale, az, 0.44 * chScale, 0.17 * chScale, 0.44 * chScale, {
+          top: isHome ? "#ef4444" : "#ffffff",
+          front: isHome ? "#dc2626" : "#f1f5f9",
           side: "#cbd5e1"
         }, w, h);
 
         const isCelebrating = performance.now() < state.agentCelebrateUntil;
-        const armY = isCelebrating ? 1.55 + walkBob : 1.05 + walkBob;
-        drawIsoBox(ax + 0.32, armY, az + 0.12, 0.26, 0.2, 0.22, {
+        const armY = (isCelebrating ? 1.65 + walkBob : 1.12 + walkBob) * chScale;
+        drawIsoBox(ax + 0.36 * chScale, armY, az + 0.14 * chScale, 0.3 * chScale, 0.24 * chScale, 0.26 * chScale, {
           top: "#ea580c", front: "#c2410c", side: "#9a3412"
         }, w, h);
 
@@ -2534,25 +2552,26 @@
         }
 
         // 6. ОБЛАЧКО РЕПЛИКИ НАД ГОЛОВОЙ ДЕТЕКТИВА
-        if (state.agentSpeech) {
-          const sp = isoProject(ax, 2.25 + walkBob, az, w, h);
+        if (state.agentSpeech && (!isMobileView || state.agentWalking || isCelebrating)) {
+          const sp = isoProject(ax, (2.38 + walkBob) * chScale, az, w, h);
           ctx.save();
-          ctx.font = "700 11.5px sans-serif";
-          const txtW = Math.min(270, Math.max(130, ctx.measureText(state.agentSpeech).width + 22));
+          ctx.font = isMobileView ? "700 10px sans-serif" : "700 11.5px sans-serif";
+          const maxBoxW = isMobileView ? Math.min(205, w - 24) : 270;
+          const txtW = Math.min(maxBoxW, Math.max(115, ctx.measureText(state.agentSpeech).width + 18));
           const bx = Math.max(10, Math.min(w - txtW - 10, sp.x - txtW * 0.5));
-          const by = Math.max(12, sp.y - 30);
+          const by = Math.max(36, sp.y - 26);
 
-          ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+          ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
           ctx.beginPath();
-          ctx.roundRect(bx, by, txtW, 28, 10);
+          ctx.roundRect(bx, by, txtW, isMobileView ? 22 : 28, 9);
           ctx.fill();
           ctx.strokeStyle = "#0284c7";
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = 1.6;
           ctx.stroke();
 
           ctx.fillStyle = "#0f172a";
           ctx.textAlign = "center";
-          ctx.fillText(state.agentSpeech, bx + txtW * 0.5, by + 18, txtW - 14);
+          ctx.fillText(state.agentSpeech, bx + txtW * 0.5, by + (isMobileView ? 14.5 : 18), txtW - 12);
           ctx.restore();
         }
 
