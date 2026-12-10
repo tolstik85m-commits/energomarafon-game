@@ -2305,63 +2305,63 @@
                 front: th ? (isSolved ? "#10b981" : "#ea580c") : "#ffffff",
                 side: "#cbd5e1"
               }, w, h);
-              drawIsoCircle(x, 0.68, z + 0.54, 13, "#38bdf8", "#475569", w, h);
-            }
-          }
-
-          // ИНТЕРАКТИВНЫЙ МАРКЕР СТАНЦИИ НАД ОБЪЕКТОМ
-          const tagProj = isoProject(x, isMobileView ? 2.55 : 2.85, z, w, h);
+          // ИНТЕРАКТИВНЫЙ МАРКЕР СТАНЦИИ НАД ОБЪЕКТОМ (КОМПАКТНЫЙ КРУЖОК + ПОЛНАЯ ПОДПИСЬ ТОЛЬКО ПРИ НАВЕДЕНИИ)
+          const tagProj = isoProject(x, isMobileView ? 2.45 : 2.75, z, w, h);
           ctx.save();
-          const pillW = isMobileView ? 74 : 136;
-          const pillH = isMobileView ? 22 : 34;
-          const px = tagProj.x - pillW * 0.5;
-          const py = tagProj.y - pillH * 0.5;
+          if (!isHov) {
+            const rad = isMobileView ? 12 : 14;
+            ctx.fillStyle = isSolved ? "rgba(5, 150, 105, 0.94)" : "rgba(15, 23, 42, 0.85)";
+            ctx.beginPath();
+            ctx.arc(tagProj.x, tagProj.y, rad, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = isSolved ? "#6ee7b7" : "#38bdf8";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
 
-          ctx.fillStyle = isSolved
-            ? "rgba(5, 150, 105, 0.94)"
-            : isHov
-            ? "rgba(2, 132, 199, 0.96)"
-            : "rgba(15, 23, 42, 0.86)";
-          ctx.beginPath();
-          ctx.roundRect(px, py, pillW, pillH, isMobileView ? 7 : 9);
-          ctx.fill();
-          ctx.strokeStyle = isSolved ? "#6ee7b7" : isHov ? "#7dd3fc" : "rgba(148, 163, 184, 0.65)";
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-
-          ctx.fillStyle = "#ffffff";
-          ctx.textAlign = "center";
-          if (isMobileView) {
-            ctx.font = "900 10px sans-serif";
-            const shortNum = `0${st.id + 1}`;
-            ctx.fillText(isSolved ? `✓ ${shortNum}` : `${shortNum} • ${st.tempC}°`, tagProj.x, tagProj.y + 3.5);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = isMobileView ? "900 10px sans-serif" : "900 11px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(isSolved ? "✓" : `0${st.id + 1}`, tagProj.x, tagProj.y + 3.5);
           } else {
-            ctx.font = "bold 11px sans-serif";
-            ctx.fillText(st.shortTitle, tagProj.x, tagProj.y - 2);
+            const pillW = isMobileView ? 118 : 148;
+            const pillH = 34;
+            const px = Math.max(8, Math.min(w - pillW - 8, tagProj.x - pillW * 0.5));
+            const py = tagProj.y - pillH * 0.5;
+
+            ctx.fillStyle = isSolved ? "rgba(5, 150, 105, 0.96)" : "rgba(2, 132, 199, 0.96)";
+            ctx.beginPath();
+            ctx.roundRect(px, py, pillW, pillH, 9);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.textAlign = "center";
+            ctx.font = "bold 10.5px sans-serif";
+            ctx.fillText(st.shortTitle, px + pillW * 0.5, tagProj.y - 2, pillW - 10);
             ctx.font = "bold 10px monospace";
             ctx.fillStyle = isSolved ? "#d1fae5" : "#fde047";
-            ctx.fillText(isSolved ? "✓ МОДЕРНИЗИРОВАНО" : `${st.tempC} °C • ${st.kwWaste} кВт`, tagProj.x, tagProj.y + 11);
+            ctx.fillText(isSolved ? "✓ ГОТОВО" : `${st.tempC} °C • ${st.kwWaste} кВт`, px + pillW * 0.5, tagProj.y + 11, pillW - 10);
           }
           ctx.restore();
 
-          // Прыгающая подсказка-стрелка над первой непроверенной станцией
-          if (firstUnsolved && firstUnsolved.id === st.id) {
-            const bounce = Math.sin(tSec * 6) * 5;
-            const ay = py - (isMobileView ? 15 : 24) + bounce;
-            const bw = isMobileView ? 68 : 116;
-            const bh = isMobileView ? 18 : 22;
+          // Небольшая стрелка над первой непроверенной станцией
+          if (firstUnsolved && firstUnsolved.id === st.id && !isHov) {
+            const bounce = Math.sin(tSec * 5) * 4;
+            const ay = tagProj.y - (isMobileView ? 22 : 25) + bounce;
             ctx.save();
             ctx.fillStyle = "#facc15";
             ctx.strokeStyle = "#0f172a";
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.roundRect(tagProj.x - bw * 0.5, ay - bh * 0.5, bw, bh, 7);
+            ctx.roundRect(tagProj.x - 24, ay - 9, 48, 18, 6);
             ctx.fill();
             ctx.stroke();
             ctx.fillStyle = "#0f172a";
-            ctx.font = isMobileView ? "900 9.5px sans-serif" : "900 11px sans-serif";
+            ctx.font = "900 9.5px sans-serif";
             ctx.textAlign = "center";
-            ctx.fillText(isMobileView ? "👆 ЖМИ!" : "👆 НАЖМИ СЮДА!", tagProj.x, ay + 3.5);
+            ctx.fillText("👆 ЖМИ", tagProj.x, ay + 3.2);
             ctx.restore();
           }
 
@@ -2378,8 +2378,8 @@
         });
 
         // 3.5 ЖИВЫЕ ЛЕТАЮЩИЕ «ПУЗЫРИ-УТЕЧКИ ЭНЕРГИИ»
-        const maxBubbles = isMobileView ? 1 : 3;
-        if (Math.random() < 0.014 && state.leakBubbles.length < maxBubbles) {
+        // 3.5 ЖИВЫЕ ЛЕТАЮЩИЕ «ПУЗЫРИ-УТЕЧКИ ЭНЕРГИИ» (РЕДКИЕ И КОМПАКТНЫЕ)
+        if (Math.random() < 0.0035 && state.leakBubbles.length < 1) {
           const unsolvedList = stations.filter((s) => !solvedMap[s.id]);
           if (unsolvedList.length > 0) {
             const pick = unsolvedList[Math.floor(Math.random() * unsolvedList.length)];
@@ -2387,9 +2387,9 @@
               ? ["−5 BYN", "Тепло!", "Кап-кап!"]
               : ["−25 BYN", "Перегрев!", "Свищ!"];
             state.leakBubbles.push({
-              x: pick.pos3D.x + (Math.random() - 0.5) * 1.4,
+              x: pick.pos3D.x + (Math.random() - 0.5) * 1.1,
               y: 1.5,
-              z: pick.pos3D.z + (Math.random() - 0.5) * 1.4,
+              z: pick.pos3D.z + (Math.random() - 0.5) * 1.1,
               label: labels[Math.floor(Math.random() * labels.length)],
               age: 0
             });
@@ -2551,8 +2551,8 @@
           ctx.restore();
         }
 
-        // 6. ОБЛАЧКО РЕПЛИКИ НАД ГОЛОВОЙ ДЕТЕКТИВА
-        if (state.agentSpeech && (!isMobileView || state.agentWalking || isCelebrating)) {
+        // 6. ОБЛАЧКО РЕПЛИКИ НАД ГОЛОВОЙ ДЕТЕКТИВА (ТОЛЬКО ПРИ ПЕРЕХОДЕ ИЛИ ПОБЕДЕ)
+        if (state.agentSpeech && (state.agentWalking || isCelebrating)) {
           const sp = isoProject(ax, (2.38 + walkBob) * chScale, az, w, h);
           ctx.save();
           ctx.font = isMobileView ? "700 10px sans-serif" : "700 11.5px sans-serif";
@@ -3241,16 +3241,16 @@
         if (startScreen.classList.contains("hidden") && liveEventBanner.style.display === "none") {
           const pool = currentLocation === "workshop" ? randomEventsWorkshop : randomEventsHome;
           liveEventText.textContent = pool[Math.floor(Math.random() * pool.length)];
+          liveEventBanner.style.maxWidth = "215px";
+          liveEventBanner.style.padding = "7px 10px";
+          liveEventBanner.style.bottom = "56px";
+          liveEventBanner.style.right = "8px";
           liveEventBanner.style.display = "block";
           setTimeout(() => {
             liveEventBanner.style.display = "none";
-          }, 11000);
+          }, 8000);
         }
-      }, 28000);
-
-      document.getElementById("catchEventBtn").addEventListener("click", () => {
-        liveEventBanner.style.display = "none";
-        state.bonusPoints += 15;
+      }, 52000);
         state.agentCelebrateUntil = performance.now() + 1800;
         state.floatingPopups.push({ x: state.agentX, z: state.agentZ, text: "+15 БОНУС ЗА РЕАКЦИЮ!", age: 0 });
         playSfx("success");
