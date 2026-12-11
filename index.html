@@ -2305,6 +2305,8 @@
                 front: th ? (isSolved ? "#10b981" : "#ea580c") : "#ffffff",
                 side: "#cbd5e1"
               }, w, h);
+            }
+          }
           // ИНТЕРАКТИВНЫЙ МАРКЕР СТАНЦИИ НАД ОБЪЕКТОМ (КОМПАКТНЫЙ КРУЖОК + ПОЛНАЯ ПОДПИСЬ ТОЛЬКО ПРИ НАВЕДЕНИИ)
           const tagProj = isoProject(x, isMobileView ? 2.45 : 2.75, z, w, h);
           ctx.save();
@@ -3251,6 +3253,10 @@
           }, 8000);
         }
       }, 52000);
+
+      document.getElementById("catchEventBtn").addEventListener("click", () => {
+        liveEventBanner.style.display = "none";
+        state.bonusPoints += 15;
         state.agentCelebrateUntil = performance.now() + 1800;
         state.floatingPopups.push({ x: state.agentX, z: state.agentZ, text: "+15 БОНУС ЗА РЕАКЦИЮ!", age: 0 });
         playSfx("success");
